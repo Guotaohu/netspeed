@@ -44,9 +44,9 @@ jobs:
 
       - name: Update command check
         run: |
-          git -C ~/netspeed reset -q --hard 8e66651
+          git -C ~/netspeed reset -q --hard 1d4bb59
           pkill -x NetSpeed; git -C ~/netspeed pull && ~/netspeed/build.sh && rm -rf /Applications/NetSpeed.app && cp -R ~/netspeed/build/NetSpeed.app /Applications/ && open /Applications/NetSpeed.app
           sleep 5
           pgrep -x NetSpeed
-          test "$(defaults read /Applications/NetSpeed.app/Contents/Info CFBundleShortVersionString)" = 1.1.0
+          test "$(defaults read /Applications/NetSpeed.app/Contents/Info CFBundleShortVersionString)" = 1.1.1
           du -sk /Applications/NetSpeed.app

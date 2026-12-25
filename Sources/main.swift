@@ -169,25 +169,41 @@ final class SpeedPanel: NSView {
         needsDisplay = true
     }
 
+    private var isDark: Bool {
+        let match = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua, .vibrantLight, .vibrantDark])
+        return match == .darkAqua || match == .vibrantDark
+    }
+
+    // 菜单背景是半透明材质，系统的 secondaryLabelColor 在上面会看不清，这里使用固定颜色
+    private var primaryColor: NSColor { isDark ? .white : NSColor(white: 0, alpha: 0.88) }
+    private var secondaryColor: NSColor { isDark ? NSColor(white: 1, alpha: 0.9) : NSColor(white: 0, alpha: 0.62) }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
     override func draw(_ dirtyRect: NSRect) {
-        drawRow(title: "下载", values: down, isUp: false, color: .systemBlue, y: 70)
-        drawRow(title: "上传", values: up, isUp: true, color: .systemOrange, y: 10)
+        let blue = isDark ? NSColor(srgbRed: 0.42, green: 0.75, blue: 1, alpha: 1) : NSColor(srgbRed: 0, green: 0.42, blue: 0.95, alpha: 1)
+        let orange = isDark ? NSColor(srgbRed: 1, green: 0.72, blue: 0.3, alpha: 1) : NSColor(srgbRed: 0.9, green: 0.45, blue: 0, alpha: 1)
+        drawRow(title: "下载", values: down, isUp: false, color: blue, y: 70)
+        drawRow(title: "上传", values: up, isUp: true, color: orange, y: 10)
     }
 
     private func drawRow(title: String, values: [Double], isUp: Bool, color: NSColor, y: CGFloat) {
         let left: CGFloat = 16
         strokeArrow(in: NSRect(x: left, y: y + 35.5, width: 6, height: 8), up: isUp, lineWidth: 1.6, color: color)
-        styled(title, size: 11, weight: .medium, color: .secondaryLabelColor)
+        styled(title, size: 11, weight: .medium, color: secondaryColor)
             .draw(with: NSRect(x: left + 12, y: y + 35, width: 0, height: 0))
 
         let parts = splitSpeed(values.last ?? 0)
-        let number = styled(parts.number, size: 24, weight: .semibold, color: .labelColor)
+        let number = styled(parts.number, size: 24, weight: .semibold, color: primaryColor)
         number.draw(with: NSRect(x: left, y: y + 8, width: 0, height: 0))
-        styled(parts.unit, size: 11, weight: .medium, color: .secondaryLabelColor)
+        styled(parts.unit, size: 11, weight: .medium, color: secondaryColor)
             .draw(with: NSRect(x: left + number.size().width + 4, y: y + 8, width: 0, height: 0))
 
         let peak = values.max() ?? 0
-        let peakText = styled("峰值 \(formatSpeed(peak))", size: 10, weight: .regular, color: .secondaryLabelColor)
+        let peakText = styled("峰值 \(formatSpeed(peak))", size: 10, weight: .regular, color: secondaryColor)
         peakText.draw(with: NSRect(x: bounds.width - 16 - peakText.size().width, y: y + 35, width: 0, height: 0))
 
         drawChart(values, scale: max(peak, 10_000), color: color,
@@ -206,7 +222,7 @@ final class SpeedPanel: NSView {
         area.line(to: NSPoint(x: rect.maxX, y: rect.minY))
         area.line(to: NSPoint(x: rect.minX, y: rect.minY))
         area.close()
-        NSGradient(starting: color.withAlphaComponent(0.35), ending: color.withAlphaComponent(0.05))?
+        NSGradient(starting: color.withAlphaComponent(0.45), ending: color.withAlphaComponent(0.05))?
             .draw(in: area, angle: -90)
         line.lineWidth = 1.5
         line.lineJoinStyle = .round
@@ -318,6 +334,7 @@ func selfTest(imagePath: String) -> Never {
     bitmap.size = size
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
     for (column, name) in [NSAppearance.Name.aqua, .darkAqua].enumerated() {
+        panel.appearance = NSAppearance(named: name)
         NSAppearance(named: name)!.performAsCurrentDrawingAppearance {
             let origin = NSPoint(x: CGFloat(column) * 300, y: 0)
             NSColor.windowBackgroundColor.setFill()
