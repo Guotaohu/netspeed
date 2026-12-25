@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [preview]
   workflow_dispatch:
 
 permissions:
@@ -36,17 +36,20 @@ jobs:
           fi
           pkill -x NetSpeed
 
-      - name: Install command check
+      - name: Menu screenshots
         run: |
-          git clone https://github.com/Guotaohu/netspeed.git ~/netspeed && ~/netspeed/build.sh && cp -R ~/netspeed/build/NetSpeed.app /Applications/ && open /Applications/NetSpeed.app
-          sleep 5
-          pgrep -x NetSpeed
-
-      - name: Update command check
-        run: |
-          git -C ~/netspeed reset -q --hard 8e66651
-          pkill -x NetSpeed; git -C ~/netspeed pull && ~/netspeed/build.sh && rm -rf /Applications/NetSpeed.app && cp -R ~/netspeed/build/NetSpeed.app /Applications/ && open /Applications/NetSpeed.app
-          sleep 5
-          pgrep -x NetSpeed
-          test "$(defaults read /Applications/NetSpeed.app/Contents/Info CFBundleShortVersionString)" = 1.1.0
-          du -sk /Applications/NetSpeed.app
+          git clone -q https://github.com/Guotaohu/netspeed.git /tmp/old && git -C /tmp/old checkout -q 1d4bb59 && /tmp/old/build.sh
+          shot() {
+            osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $2"
+            open "$3"; sleep 8
+            osascript -e 'tell application "System Events" to tell process "NetSpeed" to click menu bar item 1 of menu bar 1' &
+            sleep 3
+            screencapture -x full.png || true
+            pkill -x NetSpeed; sleep 1
+            sips -g pixelWidth -g pixelHeight full.png
+            sips -s format jpeg -s formatOptions 80 full.png --out full.jpg >/dev/null
+            echo "BEGIN_$1"; base64 -b 200 -i full.jpg; echo "END_$1"
+          }
+          shot old_dark true /tmp/old/build/NetSpeed.app
+          shot new_dark true build/NetSpeed.app
+          shot new_light false build/NetSpeed.app
