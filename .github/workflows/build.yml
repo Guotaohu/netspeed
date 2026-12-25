@@ -1,0 +1,53 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: ./build.sh
+
+      - name: Self-test while downloading
+        run: |
+          (sleep 2; curl -s --limit-rate 5M --max-time 5 -o /dev/null "https://speed.cloudflare.com/__down?bytes=50000000" || true) &
+          build/NetSpeed.app/Contents/MacOS/NetSpeed --self-test preview.png | tee selftest.txt
+          peak=$(sed -n 's/^peak_down_bytes=//p' selftest.txt)
+          test "$peak" -gt 1000000
+
+      - name: Launch check
+        run: |
+          open build/NetSpeed.app
+          sleep 5
+          pgrep -x NetSpeed
+          screencapture -x screen.png || true
+          pkill -x NetSpeed
+
+      - name: Package
+        run: ditto -c -k --keepParent build/NetSpeed.app NetSpeed.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetSpeed
+          path: |
+            NetSpeed.zip
+            preview.png
+            screen.png
+            selftest.txt
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" NetSpeed.zip --title "NetSpeed $GITHUB_REF_NAME" --generate-notes
