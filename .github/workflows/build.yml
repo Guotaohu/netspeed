@@ -29,7 +29,11 @@ jobs:
         run: |
           open build/NetSpeed.app
           sleep 5
-          pgrep -x NetSpeed
+          if ! pgrep -x NetSpeed; then
+            sleep 10
+            cat ~/Library/Logs/DiagnosticReports/NetSpeed*.ips | head -c 12000
+            exit 1
+          fi
           screencapture -x screen.png || true
           pkill -x NetSpeed
 
@@ -37,6 +41,7 @@ jobs:
         run: ditto -c -k --keepParent build/NetSpeed.app NetSpeed.zip
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: NetSpeed
           path: |
