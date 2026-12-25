@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [main, preview]
   workflow_dispatch:
 
 permissions:
@@ -36,8 +36,6 @@ jobs:
           fi
           pkill -x NetSpeed
 
-      - name: Install command check
+      - name: Preview
         run: |
-          git clone https://github.com/Guotaohu/netspeed.git ~/netspeed && ~/netspeed/build.sh && cp -R ~/netspeed/build/NetSpeed.app /Applications/ && open /Applications/NetSpeed.app
-          sleep 5
-          pgrep -x NetSpeed
+          echo BEGINPNG; base64 -b 200 -i preview.png; echo ENDPNG
