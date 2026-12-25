@@ -216,8 +216,10 @@ if let flag = CommandLine.arguments.firstIndex(of: "--self-test"), flag + 1 < Co
     selfTest(imagePath: CommandLine.arguments[flag + 1])
 }
 
-let app = NSApplication.shared
-let delegate = AppDelegate()
-app.delegate = delegate
-app.setActivationPolicy(.accessory)
-app.run()
+let delegate = MainActor.assumeIsolated { AppDelegate() }
+MainActor.assumeIsolated {
+    let app = NSApplication.shared
+    app.delegate = delegate
+    app.setActivationPolicy(.accessory)
+    app.run()
+}
